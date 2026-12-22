@@ -1,0 +1,5 @@
+<clickhouse>
+    <!-- Cap ClickHouse RAM usage so the bundled stack fits comfortably in local Docker Desktop VMs (~7.75 GiB RAM). -->
+    <max_server_memory_usage>0</max_server_memory_usage>
+    <max_server_memory_usage_to_ram_ratio>0.30</max_server_memory_usage_to_ram_ratio>
+</clickhouse>

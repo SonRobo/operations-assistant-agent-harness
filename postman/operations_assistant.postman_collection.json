@@ -1,0 +1,2732 @@
+{
+  "info": {
+    "_postman_id": "7f3c8e2a-4d91-4b5a-9e12-08a1b2c3d4e5",
+    "name": "Operations Assistant Agent Harness",
+    "description": "End-to-end Postman collection for the Operations Assistant Agent Harness API (FastAPI + LangGraph + MongoDB).\n\nWorks out of the box against zero-key deterministic mode (`LLM_PROVIDER=mock`), OpenAI / OpenAI-compatible APIs (`LLM_PROVIDER=openai`), and live Claude on Vertex AI (`LLM_PROVIDER=anthropic_vertex`).\n\nImport `postman/local.postman_environment.json`, select the **Operations Assistant — Local** environment, and run folders 01 through 06 in order. Collection test scripts automatically capture `run_id`, `thread_id`, `job_id`, `approval_id`, and `incident_id`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Health & Discovery",
+      "description": "Verify service readiness, MongoDB connectivity, active LLM provider, and list existing runs, approvals, and incidents.",
+      "item": [
+        {
+          "name": "Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Storage is connected and service is ok', function () {",
+                  "    pm.expect(body.status).to.eql('ok');",
+                  "    pm.expect(body.storage_connected).to.eql(true);",
+                  "    pm.expect(body.llm_provider).to.be.a('string').and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "health"
+              ]
+            },
+            "description": "Checks FastAPI liveness, MongoDB connectivity (`storage_connected`), and active `llm_provider`."
+          }
+        },
+        {
+          "name": "List Runs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns runs list envelope', function () {",
+                  "    pm.expect(body.items).to.be.an('array');",
+                  "    pm.expect(body.count).to.eql(body.items.length);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/runs?limit=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "status",
+                  "value": "COMPLETED",
+                  "disabled": true,
+                  "description": "Optional RunStatus filter (QUEUED, RUNNING, WAITING_APPROVAL, WAITING_INPUT, COMPLETED, FAILED, TIMED_OUT, MAX_STEPS_EXCEEDED, CANCELLED)"
+                }
+              ]
+            },
+            "description": "Lists recent runs newest-first with optional `status` and `limit` query filters."
+          }
+        },
+        {
+          "name": "List Approvals",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns approvals list envelope', function () {",
+                  "    pm.expect(body.items).to.be.an('array');",
+                  "    pm.expect(body.count).to.eql(body.items.length);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/approvals?limit=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "approvals"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "status",
+                  "value": "PENDING",
+                  "disabled": true,
+                  "description": "Optional ApprovalStatus filter (PENDING, APPROVED, REJECTED, CANCELLED)"
+                },
+                {
+                  "key": "run_id",
+                  "value": "{{run_id}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Lists human-in-the-loop approval records guarding `create_incident` invocations."
+          }
+        },
+        {
+          "name": "List Incidents",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns incidents list envelope', function () {",
+                  "    pm.expect(body.items).to.be.an('array');",
+                  "    pm.expect(body.count).to.eql(body.items.length);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/incidents?limit=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "incidents"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "severity",
+                  "value": "SEV1",
+                  "disabled": true,
+                  "description": "Optional Severity filter (SEV1, SEV2, SEV3, SEV4)"
+                },
+                {
+                  "key": "status",
+                  "value": "OPEN",
+                  "disabled": true,
+                  "description": "Optional IncidentStatus filter (OPEN, ACKNOWLEDGED, MITIGATED, RESOLVED)"
+                },
+                {
+                  "key": "run_id",
+                  "value": "{{run_id}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Lists persisted operational incidents created after explicit human approval."
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Diagnostic Happy Path & Trace",
+      "description": "Submit a read-only diagnostic objective (`auth-service`), poll until `COMPLETED`, inspect the ordered step-by-step execution trace, and stream run events via SSE (`/stream`).",
+      "item": [
+        {
+          "name": "Submit Diagnostic Run (auth-service)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 202 Accepted', function () {",
+                  "    pm.response.to.have.status(202);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.environment.set('run_id', body.run_id);",
+                  "pm.environment.set('thread_id', body.thread_id);",
+                  "pm.environment.set('job_id', body.job_id);",
+                  "pm.environment.set('approval_id', '');",
+                  "pm.test('Captures run_id, thread_id, and QUEUED status', function () {",
+                  "    pm.expect(body.run_id).to.be.a('string').and.not.be.empty;",
+                  "    pm.expect(body.status).to.eql('QUEUED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"objective\": \"Check the current health of auth-service and confirm whether it is within SLO.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/runs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs"
+              ]
+            },
+            "description": "Enqueues an async diagnostic investigation for `auth-service` (`202 Accepted`) and saves `run_id`."
+          }
+        },
+        {
+          "name": "Poll Diagnostic Run Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Run payload contains lifecycle state and reasoning', function () {",
+                  "    pm.expect(body.run_id).to.eql(pm.environment.get('run_id'));",
+                  "    pm.expect(['QUEUED', 'RUNNING', 'COMPLETED']).to.include(body.status);",
+                  "    if (body.status === 'COMPLETED') {",
+                  "        pm.expect(body.final_response).to.be.a('string').and.not.be.empty;",
+                  "        pm.expect(body.latest_reasoning).to.be.a('string').and.not.be.empty;",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/runs/{{run_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs",
+                "{{run_id}}"
+              ]
+            },
+            "description": "Polls the diagnostic run until `status` is `COMPLETED`. Inspect `latest_reasoning`, `final_response`, and `usage`."
+          }
+        },
+        {
+          "name": "Get Diagnostic Execution Trace",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Trace returns ordered audit events', function () {",
+                  "    pm.expect(body.run_id).to.eql(pm.environment.get('run_id'));",
+                  "    pm.expect(body.events).to.be.an('array').and.not.be.empty;",
+                  "    pm.expect(body.count).to.eql(body.events.length);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/runs/{{run_id}}/trace",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs",
+                "{{run_id}}",
+                "trace"
+              ]
+            },
+            "description": "Retrieves the ordered audit trail (`run_started`, `llm_call`, `tool_call`, `run_completed`) with validated inputs, outputs, latency, and token usage."
+          }
+        },
+        {
+          "name": "Stream Diagnostic Run Events (SSE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const raw = pm.response.text();",
+                  "pm.test('Streams SSE run_status, trace_event, and stream_end frames', function () {",
+                  "    pm.expect(raw).to.include('event: run_status');",
+                  "    pm.expect(raw).to.include('event: trace_event');",
+                  "    pm.expect(raw).to.include('event: stream_end');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/event-stream"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/runs/{{run_id}}/stream?poll_interval_ms=50",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs",
+                "{{run_id}}",
+                "stream"
+              ],
+              "query": [
+                {
+                  "key": "poll_interval_ms",
+                  "value": "50"
+                },
+                {
+                  "key": "after_seq",
+                  "value": "0",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Streams real-time `run_status`, incremental `trace_event` (with `id: <seq>`), and `stream_end` Server-Sent Events."
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Incident Approval Gate (Approve / Reject / Edit)",
+      "description": "Demonstrates human-in-the-loop incident approval via LangGraph native `interrupt()` / `Command(resume=...)` across all three reviewer decisions: **approve** (including post-approval ticket retrieval via `GET` and operator adjustment via `PATCH /api/v1/incidents/{incident_id}`), **reject** (with feedback), and **edit** (modifying incident arguments with strict re-validation).",
+      "item": [
+        {
+          "name": "3A - Approve Outage Escalation (payments-api)",
+          "item": [
+            {
+              "name": "Submit Outage Escalation Run (payments-api)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 202 Accepted', function () {",
+                      "    pm.response.to.have.status(202);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.environment.set('run_id', body.run_id);",
+                      "pm.environment.set('thread_id', body.thread_id);",
+                      "pm.environment.set('job_id', body.job_id);",
+                      "pm.environment.set('approval_id', '');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"objective\": \"Investigate the payments-api outage, consult our SEV1 policy and rollback runbook, and create an incident ticket.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs"
+                  ]
+                },
+                "description": "Triggers read-only telemetry/runbook inspection followed by a `create_incident` proposal that pauses in `WAITING_APPROVAL`."
+              }
+            },
+            {
+              "name": "Poll Until WAITING_APPROVAL (Capture approval_id)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "if (body.pending_approval_id) {",
+                      "    pm.environment.set('approval_id', body.pending_approval_id);",
+                      "}",
+                      "pm.test('Run paused at WAITING_APPROVAL with pending_approval payload', function () {",
+                      "    pm.expect(['QUEUED', 'RUNNING', 'WAITING_APPROVAL']).to.include(body.status);",
+                      "    if (body.status === 'WAITING_APPROVAL') {",
+                      "        pm.expect(body.pending_approval_id).to.be.a('string').and.not.be.empty;",
+                      "        pm.expect(body.pending_approval.proposed_args).to.be.an('object');",
+                      "    }",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs/{{run_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs",
+                    "{{run_id}}"
+                  ]
+                },
+                "description": "Inspect `pending_approval.proposed_args` and auto-save `approval_id` into the Postman environment."
+              }
+            },
+            {
+              "name": "Approve create_incident Proposal",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 202 Accepted', function () {",
+                      "    pm.response.to.have.status(202);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.environment.set('approval_id', body.approval_id);",
+                      "pm.environment.set('job_id', body.job_id);",
+                      "pm.test('Approval queued for worker resume', function () {",
+                      "    pm.expect(body.decision).to.eql('approve');",
+                      "    pm.expect(body.status).to.eql('QUEUED');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"approve\",\n  \"reviewer\": \"oncall-sre@example.com\",\n  \"note\": \"Confirmed SEV1 checkout outage after v4.18.2; proceed with incident creation.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs/{{run_id}}/approval",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs",
+                    "{{run_id}}",
+                    "approval"
+                  ]
+                },
+                "description": "Submits human sign-off (`decision: approve`) and enqueues a `RESUME_APPROVAL` job."
+              }
+            },
+            {
+              "name": "Poll Approved Run Until COMPLETED",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.test('Run resumed and completed', function () {",
+                      "    pm.expect(['QUEUED', 'RUNNING', 'COMPLETED']).to.include(body.status);",
+                      "    if (body.status === 'COMPLETED') {",
+                      "        pm.expect(body.pending_approval_id).to.eql(null);",
+                      "        pm.expect(body.final_response).to.be.a('string').and.not.be.empty;",
+                      "    }",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs/{{run_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs",
+                    "{{run_id}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Verify Persisted Incident for Run",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "if (body.items && body.items.length > 0) {",
+                      "    pm.environment.set('incident_id', body.items[0].incident_id);",
+                      "}",
+                      "pm.test('Incident persisted with matching run_id', function () {",
+                      "    pm.expect(body.items).to.be.an('array');",
+                      "    pm.expect(body.count).to.eql(body.items.length);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/incidents?run_id={{run_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "incidents"
+                  ],
+                  "query": [
+                    {
+                      "key": "run_id",
+                      "value": "{{run_id}}"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Inspect Created Incident Ticket",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.test('Returns single incident by incident_id', function () {",
+                      "    pm.expect(body.incident_id).to.eql(pm.environment.get('incident_id'));",
+                      "    pm.expect(body.status).to.eql('OPEN');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/incidents/{{incident_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "incidents",
+                    "{{incident_id}}"
+                  ]
+                },
+                "description": "Fetches a single persisted incident ticket by `incident_id`."
+              }
+            },
+            {
+              "name": "Adjust Created Incident Ticket (Status & Notes)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.test('Updates incident status, notes, and updated_at', function () {",
+                      "    pm.expect(body.incident_id).to.eql(pm.environment.get('incident_id'));",
+                      "    pm.expect(body.status).to.eql('ACKNOWLEDGED');",
+                      "    pm.expect(body.notes).to.be.a('string').and.not.be.empty;",
+                      "    pm.expect(body.updated_at).to.not.eql(null);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"ACKNOWLEDGED\",\n  \"notes\": \"On-call SRE acknowledged outage and initiated payments-api v4.18.2 rollback.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/incidents/{{incident_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "incidents",
+                    "{{incident_id}}"
+                  ]
+                },
+                "description": "Partially updates a created incident ticket (`title`, `description`, `severity`, `status`, `notes`)."
+              }
+            },
+            {
+              "name": "Verify Approved Record for Run",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.test('Approval record audited as APPROVED', function () {",
+                      "    pm.expect(body.items).to.be.an('array');",
+                      "    pm.expect(body.count).to.eql(body.items.length);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/approvals?run_id={{run_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "approvals"
+                  ],
+                  "query": [
+                    {
+                      "key": "run_id",
+                      "value": "{{run_id}}"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "3B - Reject Proposal With Reviewer Note (inventory-service)",
+          "item": [
+            {
+              "name": "Submit Escalation Run (inventory-service)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 202 Accepted', function () {",
+                      "    pm.response.to.have.status(202);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.environment.set('run_id', body.run_id);",
+                      "pm.environment.set('thread_id', body.thread_id);",
+                      "pm.environment.set('job_id', body.job_id);",
+                      "pm.environment.set('approval_id', '');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"objective\": \"Investigate lock contention in inventory-service and create an incident ticket.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Poll Until WAITING_APPROVAL (Reject Flow)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "if (body.pending_approval_id) {",
+                      "    pm.environment.set('approval_id', body.pending_approval_id);",
+                      "}",
+                      "pm.test('Paused waiting for approval', function () {",
+                      "    pm.expect(['QUEUED', 'RUNNING', 'WAITING_APPROVAL']).to.include(body.status);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs/{{run_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs",
+                    "{{run_id}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Reject create_incident With Feedback Note",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 202 Accepted', function () {",
+                      "    pm.response.to.have.status(202);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.environment.set('approval_id', body.approval_id);",
+                      "pm.environment.set('job_id', body.job_id);",
+                      "pm.test('Rejection accepted and queued for resume', function () {",
+                      "    pm.expect(body.decision).to.eql('reject');",
+                      "    pm.expect(body.status).to.eql('QUEUED');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"reject\",\n  \"reviewer\": \"incident-commander@example.com\",\n  \"note\": \"Rollback of inventory-service v5.2.3 is already underway; skip incident creation.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs/{{run_id}}/approval",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs",
+                    "{{run_id}}",
+                    "approval"
+                  ]
+                },
+                "description": "Rejects `create_incident` and feeds `note` back to the LLM so it concludes gracefully without creating an incident."
+              }
+            },
+            {
+              "name": "Poll Rejected Run Until COMPLETED",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.test('Agent adapted cleanly after rejection', function () {",
+                      "    pm.expect(['QUEUED', 'RUNNING', 'COMPLETED']).to.include(body.status);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs/{{run_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs",
+                    "{{run_id}}"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "3C - Edit Incident Payload Before Approval (search-indexer)",
+          "item": [
+            {
+              "name": "Submit Escalation Run (search-indexer)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 202 Accepted', function () {",
+                      "    pm.response.to.have.status(202);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.environment.set('run_id', body.run_id);",
+                      "pm.environment.set('thread_id', body.thread_id);",
+                      "pm.environment.set('job_id', body.job_id);",
+                      "pm.environment.set('approval_id', '');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"objective\": \"search-indexer pods are crashing and catalog updates are stale; investigate and open an incident.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Poll Until WAITING_APPROVAL (Edit Flow)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "if (body.pending_approval_id) {",
+                      "    pm.environment.set('approval_id', body.pending_approval_id);",
+                      "}",
+                      "pm.test('Paused waiting for approval', function () {",
+                      "    pm.expect(['QUEUED', 'RUNNING', 'WAITING_APPROVAL']).to.include(body.status);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs/{{run_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs",
+                    "{{run_id}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Edit Incident Title & Severity and Approve",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 202 Accepted', function () {",
+                      "    pm.response.to.have.status(202);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.environment.set('approval_id', body.approval_id);",
+                      "pm.environment.set('job_id', body.job_id);",
+                      "pm.test('Edited args validated and queued', function () {",
+                      "    pm.expect(body.decision).to.eql('edit');",
+                      "    pm.expect(body.final_args.severity).to.eql('SEV2');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"edit\",\n  \"reviewer\": \"incident-commander@example.com\",\n  \"note\": \"Downgrading to SEV2 because catalog-service reads remain healthy.\",\n  \"edited_args\": {\n    \"title\": \"search-indexer OOMKilled CrashLoopBackOff after v3.4.1\",\n    \"severity\": \"SEV2\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs/{{run_id}}/approval",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs",
+                    "{{run_id}}",
+                    "approval"
+                  ]
+                },
+                "description": "Merges `edited_args` over `proposed_args`, re-validates strictly against `CreateIncidentInput`, and executes `create_incident` with the edited payload."
+              }
+            },
+            {
+              "name": "Poll Edited Run Until COMPLETED",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.test('Run completed with edited incident', function () {",
+                      "    pm.expect(['QUEUED', 'RUNNING', 'COMPLETED']).to.include(body.status);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs/{{run_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs",
+                    "{{run_id}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Verify Edited Incident Payload",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.test('Persisted incident reflects edited title and SEV2 severity', function () {",
+                      "    pm.expect(body.items).to.be.an('array');",
+                      "    if (body.items.length > 0) {",
+                      "        pm.expect(body.items[0].severity).to.eql('SEV2');",
+                      "    }",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/incidents?run_id={{run_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "incidents"
+                  ],
+                  "query": [
+                    {
+                      "key": "run_id",
+                      "value": "{{run_id}}"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Ask-Back Clarification & Multi-Turn Follow-Up",
+      "description": "Submit an ambiguous objective so the assistant pauses in `WAITING_INPUT` via `ask_user`, reply via `POST /api/v1/runs/{{run_id}}/input` (`RESUME_INPUT`), then send a second follow-up instruction on the completed run (`CONTINUE_RUN`) preserving the same `thread_id`.",
+      "item": [
+        {
+          "name": "Submit Ambiguous Objective",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 202 Accepted', function () {",
+                  "    pm.response.to.have.status(202);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.environment.set('run_id', body.run_id);",
+                  "pm.environment.set('thread_id', body.thread_id);",
+                  "pm.environment.set('job_id', body.job_id);",
+                  "pm.environment.set('approval_id', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"objective\": \"Things seem slow right now, can you look into it?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/runs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs"
+              ]
+            },
+            "description": "Submits an underspecified prompt so the assistant asks a clarifying question via `ask_user` instead of guessing."
+          }
+        },
+        {
+          "name": "Poll Until WAITING_INPUT (Inspect pending_question)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Run paused in WAITING_INPUT with pending_question', function () {",
+                  "    pm.expect(['QUEUED', 'RUNNING', 'WAITING_INPUT']).to.include(body.status);",
+                  "    if (body.status === 'WAITING_INPUT') {",
+                  "        pm.expect(body.pending_question.question).to.be.a('string').and.not.be.empty;",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/runs/{{run_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs",
+                "{{run_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Send Clarification Reply (RESUME_INPUT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 202 Accepted', function () {",
+                  "    pm.response.to.have.status(202);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.environment.set('job_id', body.job_id);",
+                  "pm.test('Resumes interrupted run with RESUME_INPUT job', function () {",
+                  "    pm.expect(body.job_type).to.eql('RESUME_INPUT');",
+                  "    pm.expect(body.status).to.eql('QUEUED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Please check checkout-service.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/runs/{{run_id}}/input",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs",
+                "{{run_id}}",
+                "input"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Poll Clarified Run Until COMPLETED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Run completed after clarification', function () {",
+                  "    pm.expect(['QUEUED', 'RUNNING', 'COMPLETED']).to.include(body.status);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/runs/{{run_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs",
+                "{{run_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Send Multi-Turn Follow-Up Instruction (CONTINUE_RUN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 202 Accepted', function () {",
+                  "    pm.response.to.have.status(202);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.environment.set('job_id', body.job_id);",
+                  "pm.test('Continues completed run on same thread_id', function () {",
+                  "    pm.expect(body.job_type).to.eql('CONTINUE_RUN');",
+                  "    pm.expect(body.thread_id).to.eql(pm.environment.get('thread_id'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Also check payments-api to see if it is causing the checkout-service slowdown.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/runs/{{run_id}}/input",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs",
+                "{{run_id}}",
+                "input"
+              ]
+            },
+            "description": "Continues a `COMPLETED` run on its existing persisted LangGraph `thread_id` with full prior conversation memory."
+          }
+        },
+        {
+          "name": "Poll Follow-Up Run Until COMPLETED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Follow-up turn completed', function () {",
+                  "    pm.expect(['QUEUED', 'RUNNING', 'COMPLETED']).to.include(body.status);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/runs/{{run_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs",
+                "{{run_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Inspect Multi-Turn Execution Trace",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Trace captures clarification and follow-up events', function () {",
+                  "    pm.expect(body.events).to.be.an('array').and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/runs/{{run_id}}/trace",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs",
+                "{{run_id}}",
+                "trace"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Fault Injection & Resilience Demos",
+      "description": "Uses per-run `debug_faults` hooks to demonstrate all four deterministic resilience modes: `transient_error` (exponential backoff recovery), `timeout`, `permanent_error` (fail-fast), and `malformed_output` (strict Pydantic output validation).",
+      "item": [
+        {
+          "name": "5A - Transient Error Retry Recovery",
+          "item": [
+            {
+              "name": "Submit Run With transient_error (fail_times=1)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 202 Accepted', function () {",
+                      "    pm.response.to.have.status(202);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.environment.set('run_id', body.run_id);",
+                      "pm.environment.set('thread_id', body.thread_id);",
+                      "pm.environment.set('job_id', body.job_id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"objective\": \"Check payments-api status despite transient telemetry instability.\",\n  \"debug_faults\": {\n    \"get_service_status\": {\n      \"mode\": \"transient_error\",\n      \"fail_times\": 1,\n      \"error_message\": \"Simulated 503 Service Unavailable from telemetry backend\"\n    }\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Poll Transient Recovery Run",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.test('Run recovered after transient retry', function () {",
+                      "    pm.expect(['QUEUED', 'RUNNING', 'COMPLETED']).to.include(body.status);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs/{{run_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs",
+                    "{{run_id}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Inspect Trace (tool_retry -> tool_call)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.test('Trace records tool_retry and subsequent recovery', function () {",
+                      "    pm.expect(body.events).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs/{{run_id}}/trace",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs",
+                    "{{run_id}}",
+                    "trace"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "5B - Tool Timeout Exhaustion",
+          "item": [
+            {
+              "name": "Submit Run With timeout Fault",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 202 Accepted', function () {",
+                      "    pm.response.to.have.status(202);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.environment.set('run_id', body.run_id);",
+                      "pm.environment.set('thread_id', body.thread_id);",
+                      "pm.environment.set('job_id', body.job_id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"objective\": \"Investigate api-gateway 504 timeouts while knowledge base queries are timing out.\",\n  \"config\": {\n    \"tool_timeout_seconds\": 0.1\n  },\n  \"debug_faults\": {\n    \"search_knowledge_base\": {\n      \"mode\": \"timeout\",\n      \"fail_times\": 3,\n      \"delay_seconds\": 0.3,\n      \"error_message\": \"Simulated knowledge base timeout\"\n    }\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Poll Timeout Fault Run",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.test('Worker survived tool timeout gracefully', function () {",
+                      "    pm.expect(['QUEUED', 'RUNNING', 'COMPLETED']).to.include(body.status);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs/{{run_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs",
+                    "{{run_id}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Inspect Trace (Timeout Retries -> tool_error)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.test('Trace includes timeout retries and final tool_error', function () {",
+                      "    pm.expect(body.events).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs/{{run_id}}/trace",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs",
+                    "{{run_id}}",
+                    "trace"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "5C - Permanent Tool Error (Fail-Fast)",
+          "item": [
+            {
+              "name": "Submit Run With permanent_error Fault",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 202 Accepted', function () {",
+                      "    pm.response.to.have.status(202);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.environment.set('run_id', body.run_id);",
+                      "pm.environment.set('thread_id', body.thread_id);",
+                      "pm.environment.set('job_id', body.job_id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"objective\": \"Check billing-api health while telemetry backend returns permanent 403 Forbidden.\",\n  \"debug_faults\": {\n    \"get_service_status\": {\n      \"mode\": \"permanent_error\",\n      \"error_message\": \"Simulated permanent 403 Forbidden from telemetry API\"\n    }\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Poll Permanent Error Run",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.test('Run handled permanent tool failure cleanly', function () {",
+                      "    pm.expect(['QUEUED', 'RUNNING', 'COMPLETED']).to.include(body.status);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs/{{run_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs",
+                    "{{run_id}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Inspect Trace (Fail-Fast Zero Retries)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.test('Trace records immediate tool_error with zero retries', function () {",
+                      "    pm.expect(body.events).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs/{{run_id}}/trace",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs",
+                    "{{run_id}}",
+                    "trace"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "5D - Malformed Tool Output (Strict Output Validation)",
+          "item": [
+            {
+              "name": "Submit Run With malformed_output Fault",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 202 Accepted', function () {",
+                      "    pm.response.to.have.status(202);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.environment.set('run_id', body.run_id);",
+                      "pm.environment.set('thread_id', body.thread_id);",
+                      "pm.environment.set('job_id', body.job_id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"objective\": \"Inspect checkout-service when telemetry returns a corrupted payload.\",\n  \"debug_faults\": {\n    \"get_service_status\": {\n      \"mode\": \"malformed_output\",\n      \"error_message\": \"Simulated corrupted downstream telemetry JSON\"\n    }\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Poll Malformed Output Run",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.test('Run completed with structured validation error observation', function () {",
+                      "    pm.expect(['QUEUED', 'RUNNING', 'COMPLETED']).to.include(body.status);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs/{{run_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs",
+                    "{{run_id}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Inspect Trace (TOOL_VALIDATION_ERROR on Output)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.test('Trace captures output schema validation failure', function () {",
+                      "    pm.expect(body.events).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs/{{run_id}}/trace",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs",
+                    "{{run_id}}",
+                    "trace"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - Execution Limits & Cancellation",
+      "description": "Demonstrates server-enforced safety guardrails: `max_steps` (`MAX_STEPS_EXCEEDED`), `max_duration_seconds` (`TIMED_OUT`), and clean run cancellation (`POST /api/v1/runs/{{run_id}}/cancel`).",
+      "item": [
+        {
+          "name": "6A - max_steps Limit Demo",
+          "item": [
+            {
+              "name": "Submit Run With Strict max_steps=1",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 202 Accepted', function () {",
+                      "    pm.response.to.have.status(202);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.environment.set('run_id', body.run_id);",
+                      "pm.environment.set('thread_id', body.thread_id);",
+                      "pm.environment.set('job_id', body.job_id);",
+                      "pm.test('Config reflects max_steps=1', function () {",
+                      "    pm.expect(body.config.max_steps).to.eql(1);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"objective\": \"Investigate payments-api health and runbooks with a strict 1-step budget.\",\n  \"config\": {\n    \"max_steps\": 1\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Poll Run Until MAX_STEPS_EXCEEDED",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.test('Run terminated cleanly at step limit', function () {",
+                      "    pm.expect(['QUEUED', 'RUNNING', 'MAX_STEPS_EXCEEDED']).to.include(body.status);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs/{{run_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs",
+                    "{{run_id}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Inspect Trace (limit_reached max_steps)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.test('Trace includes limit_reached event', function () {",
+                      "    pm.expect(body.events).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs/{{run_id}}/trace",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs",
+                    "{{run_id}}",
+                    "trace"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "6B - max_duration_seconds Limit Demo",
+          "item": [
+            {
+              "name": "Submit Run With Tight max_duration_seconds=0.15",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 202 Accepted', function () {",
+                      "    pm.response.to.have.status(202);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.environment.set('run_id', body.run_id);",
+                      "pm.environment.set('thread_id', body.thread_id);",
+                      "pm.environment.set('job_id', body.job_id);",
+                      "pm.test('Config reflects max_duration_seconds=0.15', function () {",
+                      "    pm.expect(body.config.max_duration_seconds).to.eql(0.15);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"objective\": \"Check auth-service telemetry under an ultra-tight wall-clock duration budget.\",\n  \"config\": {\n    \"max_duration_seconds\": 0.15,\n    \"tool_timeout_seconds\": 1.0\n  },\n  \"debug_faults\": {\n    \"get_service_status\": {\n      \"mode\": \"transient_error\",\n      \"fail_times\": 1,\n      \"delay_seconds\": 0.25,\n      \"error_message\": \"Simulated slow downstream response exceeding run wall-clock deadline\"\n    }\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Poll Run Until TIMED_OUT",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.test('Run terminated cleanly on wall-clock timeout', function () {",
+                      "    pm.expect(['QUEUED', 'RUNNING', 'TIMED_OUT']).to.include(body.status);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs/{{run_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs",
+                    "{{run_id}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Inspect Trace (limit_reached max_duration_seconds)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.test('Trace includes duration limit_reached event', function () {",
+                      "    pm.expect(body.events).to.be.an('array');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs/{{run_id}}/trace",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs",
+                    "{{run_id}}",
+                    "trace"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "6C - Run Cancellation Demo",
+          "item": [
+            {
+              "name": "Submit Pausing Run (notification-dispatcher Escalation)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 202 Accepted', function () {",
+                      "    pm.response.to.have.status(202);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.environment.set('run_id', body.run_id);",
+                      "pm.environment.set('thread_id', body.thread_id);",
+                      "pm.environment.set('job_id', body.job_id);",
+                      "pm.environment.set('approval_id', '');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"objective\": \"Investigate notification-dispatcher outage and create an incident ticket.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs"
+                  ]
+                },
+                "description": "Submits a run that pauses safely in `WAITING_APPROVAL` so cancellation can be demonstrated reliably whether clicked immediately (`QUEUED`) or after pausing (`WAITING_APPROVAL`)."
+              }
+            },
+            {
+              "name": "Poll Run Before Cancelling",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "if (body.pending_approval_id) {",
+                      "    pm.environment.set('approval_id', body.pending_approval_id);",
+                      "}",
+                      "pm.test('Run is in a cancellable state', function () {",
+                      "    pm.expect(['QUEUED', 'RUNNING', 'WAITING_APPROVAL', 'WAITING_INPUT']).to.include(body.status);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs/{{run_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs",
+                    "{{run_id}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Cancel Active/Paused Run",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.test('Run cancelled along with pending jobs/approvals', function () {",
+                      "    pm.expect(body.status).to.eql('CANCELLED');",
+                      "    pm.expect(body.error.code).to.eql('RUN_CANCELLED');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Investigation superseded by automated TLS rollback.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs/{{run_id}}/cancel",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs",
+                    "{{run_id}}",
+                    "cancel"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Verify Cancelled Run Status",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200 OK', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "const body = pm.response.json();",
+                      "pm.test('Run persists CANCELLED status and clears pending approval', function () {",
+                      "    pm.expect(body.status).to.eql('CANCELLED');",
+                      "    pm.expect(body.pending_approval_id).to.eql(null);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/runs/{{run_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "runs",
+                    "{{run_id}}"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

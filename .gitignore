@@ -1,0 +1,29 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Frontend / Node
+node_modules/
+
+# OS & editor
+.DS_Store
+.idea/
+.vscode/
+
+# Git worktrees for parallel agent implementation
+.worktrees/

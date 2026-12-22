@@ -1,0 +1,31 @@
+# Version control
+.git
+.gitignore
+
+# Local environment files & secrets
+.env
+.env.*
+
+# Python virtualenvs & caches
+.venv
+**/__pycache__
+**/*.py[cod]
+**/*$py.class
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+htmlcov
+*.egg-info
+dist
+build
+
+# Non-runtime test/docs/editor artifacts
+frontend
+infra
+tests
+docs
+postman
+.DS_Store
+.idea
+.vscode

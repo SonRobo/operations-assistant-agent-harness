@@ -1,0 +1,70 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ops-harness"
+version = "0.1.0"
+description = "Asynchronous, fault-tolerant Operations Assistant Agent Harness built with FastAPI, LangGraph, and MongoDB."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115,<1.0",
+    "uvicorn[standard]>=0.32",
+    "pydantic>=2.10,<3.0",
+    "pydantic-settings>=2.6",
+    "python-dotenv>=1.0",
+    "langgraph>=1.0",
+    "langchain-core>=1.0",
+    "langgraph-checkpoint-mongodb>=0.5",
+    "pymongo>=4.18.2",
+    "langchain-google-vertexai>=3.0",
+    "anthropic[vertex]>=2.0",
+    "opik>=2.0",
+    "huggingface-hub>=2.0",
+    "httpx>=0.28",
+    "langchain-openai>=1.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0",
+    "pytest-asyncio>=1.0",
+    "ruff>=0.15",
+    "mypy>=2.0",
+    "pyyaml>=6.0",
+    "httpx2>=2.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ops_harness"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = [
+    "integration: tests requiring a live MongoDB instance",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["ops_harness", "tests"]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "src"
+packages = ["ops_harness"]
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+ignore_missing_imports = true
